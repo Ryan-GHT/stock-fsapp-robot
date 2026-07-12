@@ -109,6 +109,11 @@ class FeishuBot:
             print(f"发送富文本消息时出错: {e}")
             return False
 
+STOCK_NAMES = {
+    '603516': '淳中科技',
+    '603501': '豪威集团'
+}
+
 class DataFetcher:
     @staticmethod
     def is_trading_day():
@@ -135,8 +140,11 @@ class DataFetcher:
             stock_data = df[df['代码'] == stock_code]
             if not stock_data.empty:
                 row = stock_data.iloc[0]
+                name = row.get('名称', '')
+                if not name or name.isascii():
+                    name = STOCK_NAMES.get(stock_code, stock_code)
                 return {
-                    'name': row.get('名称', ''),
+                    'name': name,
                     'price': row.get('最新价', 0),
                     'change': row.get('涨跌幅', 0),
                     'high': row.get('最高', 0),
@@ -149,8 +157,9 @@ class DataFetcher:
             ticker = yf.Ticker(f"{stock_code}.SS")
             hist = ticker.history(period='1d')
             if not hist.empty:
+                name = STOCK_NAMES.get(stock_code, stock_code)
                 return {
-                    'name': ticker.info.get('shortName', stock_code),
+                    'name': name,
                     'price': hist['Close'].iloc[-1],
                     'change': 0,
                     'high': hist['High'].iloc[-1],
@@ -159,7 +168,7 @@ class DataFetcher:
         except Exception as e:
             print(f"获取股票 {stock_code} yfinance数据失败: {e}")
         
-        return {'name': stock_code, 'price': 0, 'change': 0, 'high': 0, 'low': 0}
+        return {'name': STOCK_NAMES.get(stock_code, stock_code), 'price': 0, 'change': 0, 'high': 0, 'low': 0}
     
     @staticmethod
     def fetch_stock_daily_data(stock_code):
@@ -168,7 +177,7 @@ class DataFetcher:
             if not df.empty:
                 latest = df.iloc[-1]
                 return {
-                    'name': '',
+                    'name': STOCK_NAMES.get(stock_code, stock_code),
                     'open': latest.get('开盘', 0),
                     'high': latest.get('最高', 0),
                     'low': latest.get('最低', 0),
@@ -186,8 +195,11 @@ class DataFetcher:
             stock_data = df[df['代码'] == stock_code]
             if not stock_data.empty:
                 row = stock_data.iloc[0]
+                name = row.get('名称', '')
+                if not name or name.isascii():
+                    name = STOCK_NAMES.get(stock_code, stock_code)
                 return {
-                    'name': row.get('名称', ''),
+                    'name': name,
                     'open': row.get('今开', 0),
                     'high': row.get('最高', 0),
                     'low': row.get('最低', 0),
@@ -200,7 +212,7 @@ class DataFetcher:
         except Exception as e:
             print(f"获取股票 {stock_code} 实时行情失败: {e}")
         
-        return {'name': stock_code, 'open': 0, 'high': 0, 'low': 0, 'close': 0, 'volume': 0, 'amount': 0, 'change': 0, 'date': ''}
+        return {'name': STOCK_NAMES.get(stock_code, stock_code), 'open': 0, 'high': 0, 'low': 0, 'close': 0, 'volume': 0, 'amount': 0, 'change': 0, 'date': ''}
     
     @staticmethod
     def fetch_stock_news(stock_code, count=5):
@@ -425,7 +437,7 @@ def send_morning_report(bot):
     print("开始生成早报...")
     print("="*50)
     
-    stocks = ['603516', '603308']
+    stocks = ['603516', '603501']
     
     stocks_info = {}
     stocks_news = {}
@@ -469,7 +481,7 @@ def send_afternoon_report(bot):
         print("今天不是交易日，跳过下午简报推送")
         return False
     
-    stocks = ['603516', '603308']
+    stocks = ['603516', '603501']
     
     stocks_daily_data = {}
     for stock in stocks:
